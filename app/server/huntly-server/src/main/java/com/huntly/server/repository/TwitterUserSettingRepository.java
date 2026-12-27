@@ -10,4 +10,8 @@ import java.util.Optional;
 @Repository
 public interface TwitterUserSettingRepository extends JpaRepository<TwitterUserSetting, Integer>, JpaSpecificationExecutor<TwitterUserSetting> {
     Optional<TwitterUserSetting> findByScreenName(String screenName);
+
+    Optional<TwitterUserSetting> findFirstByScreenNameIgnoreCase(String screenName);
+
+    Optional<TwitterUserSetting> findFirstByMyselfTrue();
 }

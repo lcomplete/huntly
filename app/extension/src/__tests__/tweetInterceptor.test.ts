@@ -5,7 +5,14 @@ import { RequestInterceptor } from "../request_interceptor";
 import {
   extractLoginScreenNameFromViewerResponse,
   extractTweetIdFromElement,
+  getLoginScreenNameFromDom,
+  getLoginScreenNameFromInitialData,
+  handleResponse,
   matchInterceptorSetting,
+  processSsrDehydratedData,
+  resetTweetInterceptorState,
+  resolveBrowserScreenName,
+  resolveLoginScreenName,
   shouldInterceptTweetUrl,
 } from "../tweet_interceptor";
 
@@ -25,6 +32,10 @@ describe("tweet_interceptor URL matching", () => {
     ],
     [
       "https://x.com/i/api/graphql/ahqBeqiWQzIr_f2CNeIFZw/bookmarkCollectionQuery?variables=%7B%7D",
+      "bookmark",
+    ],
+    [
+      "https://api.x.com/graphql/I9L94oGETW3ibgH-Ln19TA/bookmarkSearchQuery?variables=%7B%7D",
       "bookmark",
     ],
     [
@@ -174,6 +185,275 @@ describe("tweet_interceptor DOM extraction", () => {
     const quoted = document.getElementById("quoted")!;
     expect(extractTweetIdFromElement(outer)).toBe("1900000000000000002");
     expect(extractTweetIdFromElement(quoted)).toBe("1900000000000000099");
+  });
+});
+
+describe("tweet_interceptor /i/history loginScreenName, browserScreenName, and SSR hydration", () => {
+  beforeEach(() => {
+    resetTweetInterceptorState();
+    document.body.innerHTML = "";
+    delete (window as any).__INITIAL_DATA__;
+    delete (window as any).$_TSR;
+  });
+
+  afterEach(() => {
+    resetTweetInterceptorState();
+    delete (window as any).__INITIAL_DATA__;
+    delete (window as any).$_TSR;
+    jest.restoreAllMocks();
+  });
+
+  test("extracts loginScreenName from x-web window.__INITIAL_DATA__", () => {
+    (window as any).__INITIAL_DATA__ = { viewerScreenName: "lcomplete" };
+    expect(getLoginScreenNameFromInitialData()).toBe("lcomplete");
+    expect(resolveLoginScreenName()).toBe("lcomplete");
+  });
+
+  test("extracts loginScreenName from x-web Sidebar.Account DOM without matching tweet handles", () => {
+    document.body.innerHTML = `
+      <main>
+        <div role="article">
+          <button type="button"><span dir="ltr">@tweet_author</span></button>
+        </div>
+      </main>
+      <div>
+        <button type="button">
+          <span class="max-w-[calc(100%*var(--x-sidebar-expanded,0))] min-w-0 flex-1">
+            <span class="text-body">Display Name</span>
+            <span class="text-subtext1 text-secondary" dir="ltr">@xweb_user</span>
+          </span>
+        </button>
+      </div>
+    `;
+    expect(getLoginScreenNameFromDom()).toBe("xweb_user");
+  });
+
+  test("extracts loginScreenName from legacy AppTabBar_Profile_Link DOM", () => {
+    document.body.innerHTML = `
+      <a data-testid="AppTabBar_Profile_Link" href="/legacy_user">Profile</a>
+    `;
+    expect(getLoginScreenNameFromDom()).toBe("legacy_user");
+  });
+
+  test("resolves browserScreenName correctly for /i/history/likes, intent preload, and legacy /:user/likes", () => {
+    // x-web likesQuery always belongs to the logged-in viewer even when preloaded from /home or another profile
+    expect(
+      resolveBrowserScreenName(
+        "like",
+        "https://api.x.com/graphql/zlvSW7pprB4SChkzna6-qA/likesQuery?variables=%7B%7D",
+        "/i/history/likes",
+        "my_handle"
+      )
+    ).toBe("my_handle");
+    expect(
+      resolveBrowserScreenName(
+        "like",
+        "https://api.x.com/graphql/zlvSW7pprB4SChkzna6-qA/likesQuery?variables=%7B%7D",
+        "/home",
+        "my_handle"
+      )
+    ).toBe("my_handle");
+    expect(
+      resolveBrowserScreenName(
+        "like",
+        "https://api.x.com/graphql/zlvSW7pprB4SChkzna6-qA/likesQuery?variables=%7B%7D",
+        "/elonmusk",
+        "my_handle"
+      )
+    ).toBe("my_handle");
+
+    // Legacy Likes keeps profile screen name only on /:user/likes
+    expect(
+      resolveBrowserScreenName(
+        "like",
+        "https://x.com/i/api/graphql/abc/Likes?variables=%7B%7D",
+        "/bob/likes",
+        "my_handle"
+      )
+    ).toBe("bob");
+    expect(
+      resolveBrowserScreenName(
+        "like",
+        "https://x.com/i/api/graphql/abc/Likes?variables=%7B%7D",
+        "/i/history/likes",
+        "my_handle"
+      )
+    ).toBe("my_handle");
+    expect(
+      resolveBrowserScreenName(
+        "like",
+        "https://x.com/i/api/graphql/abc/Likes?variables=%7B%7D",
+        "/home",
+        "my_handle"
+      )
+    ).toBe("my_handle");
+
+    // Bookmarks do not set browserScreenName
+    expect(
+      resolveBrowserScreenName(
+        "bookmark",
+        "https://api.x.com/graphql/8fb_Ypfw1vc2CjzqfpDvng/BookmarkTimeline",
+        "/i/history",
+        "my_handle"
+      )
+    ).toBe("");
+  });
+
+  test("posts auto_save_tweets with loginScreenName and browserScreenName for /i/history bookmarks and likes", () => {
+    (window as any).__INITIAL_DATA__ = { viewerScreenName: "my_handle" };
+    const postMessageSpy = jest
+      .spyOn(window, "postMessage")
+      .mockImplementation(() => {});
+
+    handleResponse(
+      '{"data":{"bookmark_timeline_v2":{"timeline":{"instructions":[]}}}}',
+      "https://api.x.com/graphql/8fb_Ypfw1vc2CjzqfpDvng/BookmarkTimeline?variables=%7B%7D",
+      "x.com"
+    );
+    handleResponse(
+      '{"data":{"user_result_by_rest_id":{"result":{"favorites_by_time_timeline_v2":{"timeline":{"instructions":[]}}}}}}',
+      "https://api.x.com/graphql/zlvSW7pprB4SChkzna6-qA/likesQuery?variables=%7B%7D",
+      "x.com"
+    );
+
+    expect(postMessageSpy).toHaveBeenCalledWith(
+      {
+        type: "auto_save_tweets",
+        payload: {
+          category: "bookmark",
+          jsonData:
+            '{"data":{"bookmark_timeline_v2":{"timeline":{"instructions":[]}}}}',
+          loginScreenName: "my_handle",
+          browserScreenName: "",
+        },
+      },
+      "*"
+    );
+    expect(postMessageSpy).toHaveBeenCalledWith(
+      {
+        type: "auto_save_tweets",
+        payload: {
+          category: "like",
+          jsonData:
+            '{"data":{"user_result_by_rest_id":{"result":{"favorites_by_time_timeline_v2":{"timeline":{"instructions":[]}}}}}}',
+          loginScreenName: "my_handle",
+          browserScreenName: "my_handle",
+        },
+      },
+      "*"
+    );
+  });
+
+  test("captures SSR dehydrated messagesBeforeDehydration and tees graphqlRequestStream without breaking app reader", async () => {
+    (window as any).__INITIAL_DATA__ = { viewerScreenName: "ssr_user" };
+    const postMessageSpy = jest
+      .spyOn(window, "postMessage")
+      .mockImplementation(() => {});
+
+    const bookmarkPayload =
+      '{"data":{"bookmark_timeline_v2":{"timeline":{"instructions":[]}}}}';
+    const likesPayload =
+      '{"data":{"user_result_by_rest_id":{"result":{"favorites_by_time_timeline_v2":{"timeline":{"instructions":[]}}}}}}';
+
+    const fakeStream = {
+      locked: false,
+      chunks: [
+        { kind: 0, key: "likes-key", name: "likesQuery", requestId: 2 },
+        {
+          kind: 1,
+          key: "likes-key",
+          requestId: 2,
+          result: { kind: 0, value: likesPayload },
+        },
+      ],
+      tee() {
+        const makeBranch = (chunks: any[]) => {
+          let index = 0;
+          return {
+            locked: false,
+            getReader() {
+              return {
+                async read() {
+                  if (index < chunks.length) {
+                    return { done: false, value: chunks[index++] };
+                  }
+                  return { done: true, value: undefined };
+                },
+              };
+            },
+          };
+        };
+        return [makeBranch(this.chunks), makeBranch(this.chunks)];
+      },
+    };
+
+    (window as any).$_TSR = {
+      router: {
+        dehydratedData: {
+          messagesBeforeDehydration: [
+            {
+              kind: 0,
+              key: "bookmark-key",
+              name: "BookmarkTimeline",
+              requestId: 1,
+            },
+            {
+              kind: 1,
+              key: "bookmark-key",
+              requestId: 1,
+              result: { kind: 0, value: bookmarkPayload },
+            },
+          ],
+          graphqlRequestStream: fakeStream,
+        },
+      },
+    };
+
+    const processed = processSsrDehydratedData(
+      window as any,
+      document,
+      "x.com"
+    );
+    expect(processed).toBe(true);
+    // Second invocation is a no-op
+    expect(processSsrDehydratedData(window as any, document, "x.com")).toBe(
+      false
+    );
+
+    await new Promise((r) => setTimeout(r, 0));
+
+    // App still gets a readable stream branch
+    const appReader = (window as any).$_TSR.router.dehydratedData.graphqlRequestStream.getReader();
+    const firstChunk = await appReader.read();
+    expect(firstChunk).toEqual({
+      done: false,
+      value: { kind: 0, key: "likes-key", name: "likesQuery", requestId: 2 },
+    });
+
+    expect(postMessageSpy).toHaveBeenCalledWith(
+      {
+        type: "auto_save_tweets",
+        payload: {
+          category: "bookmark",
+          jsonData: bookmarkPayload,
+          loginScreenName: "ssr_user",
+          browserScreenName: "",
+        },
+      },
+      "*"
+    );
+    expect(postMessageSpy).toHaveBeenCalledWith(
+      {
+        type: "auto_save_tweets",
+        payload: {
+          category: "like",
+          jsonData: likesPayload,
+          loginScreenName: "ssr_user",
+          browserScreenName: "ssr_user",
+        },
+      },
+      "*"
+    );
   });
 });
 

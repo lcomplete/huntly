@@ -9,6 +9,7 @@ import com.huntly.interfaces.external.model.LibrarySaveType;
 import com.huntly.server.domain.entity.Connector;
 import com.huntly.server.domain.entity.Page;
 import com.huntly.server.domain.entity.Source;
+import com.huntly.server.domain.entity.TwitterUserSetting;
 import com.huntly.server.repository.ConnectorRepository;
 import com.huntly.server.repository.PageRepository;
 import com.huntly.server.repository.SourceRepository;
@@ -170,13 +171,7 @@ public class CapturePageService extends BasePageService {
             page.setCreatedAt(Instant.now());
         }
         // tweet auto save rules
-        String toUseScreenName = page.getAuthorScreenName();
-        if (Objects.equals(page.getCategory(), "like") && StringUtils.isNotBlank(browserScreenName)) {
-            toUseScreenName = browserScreenName;
-        } else if (Objects.equals(page.getCategory(), "bookmark") && StringUtils.isNotBlank(loginScreenName)) {
-            toUseScreenName = loginScreenName;
-        }
-        var twitterUserSetting = twitterUserSettingRepository.findByScreenName(toUseScreenName);
+        var twitterUserSetting = resolveTwitterUserSetting(page, loginScreenName, browserScreenName);
 
         // Check if this tweet matches a TwitterUserSetting rule with actual configuration
         boolean matchesSaveRule = false;
@@ -188,7 +183,10 @@ public class CapturePageService extends BasePageService {
 
             // Priority: tweet (user's own) > bookmark > like
             // Only use if the setting has libraryType or collectionId configured
-            boolean isOwnTweet = Objects.equals(page.getAuthorScreenName(), setting.getScreenName());
+            String authorScreenName = normalizeScreenName(page.getAuthorScreenName());
+            String settingScreenName = normalizeScreenName(setting.getScreenName());
+            boolean isOwnTweet = StringUtils.isNotBlank(authorScreenName)
+                    && StringUtils.equalsIgnoreCase(authorScreenName, settingScreenName);
             boolean isBookmark = Objects.equals(page.getCategory(), "bookmark");
             boolean isLike = Objects.equals(page.getCategory(), "like");
 
@@ -279,6 +277,59 @@ public class CapturePageService extends BasePageService {
         }
 
         return save(page);
+    }
+
+    private Optional<TwitterUserSetting> resolveTwitterUserSetting(Page page, String loginScreenName, String browserScreenName) {
+        String category = page.getCategory();
+        String authorScreenName = normalizeScreenName(page.getAuthorScreenName());
+
+        if (Objects.equals(category, "like")) {
+            String targetScreenName = normalizeScreenName(browserScreenName);
+            if (StringUtils.isBlank(targetScreenName)) {
+                targetScreenName = normalizeScreenName(loginScreenName);
+            }
+            if (StringUtils.isNotBlank(targetScreenName)) {
+                return findTwitterUserSettingByScreenName(targetScreenName);
+            }
+            Optional<TwitterUserSetting> myselfSetting = twitterUserSettingRepository.findFirstByMyselfTrue();
+            if (myselfSetting.isPresent()) {
+                return myselfSetting;
+            }
+            return findTwitterUserSettingByScreenName(authorScreenName);
+        }
+
+        if (Objects.equals(category, "bookmark")) {
+            String targetScreenName = normalizeScreenName(loginScreenName);
+            if (StringUtils.isNotBlank(targetScreenName)) {
+                return findTwitterUserSettingByScreenName(targetScreenName);
+            }
+            Optional<TwitterUserSetting> myselfSetting = twitterUserSettingRepository.findFirstByMyselfTrue();
+            if (myselfSetting.isPresent()) {
+                return myselfSetting;
+            }
+            return findTwitterUserSettingByScreenName(authorScreenName);
+        }
+
+        return findTwitterUserSettingByScreenName(authorScreenName);
+    }
+
+    private Optional<TwitterUserSetting> findTwitterUserSettingByScreenName(String screenName) {
+        String normalized = normalizeScreenName(screenName);
+        if (StringUtils.isBlank(normalized)) {
+            return Optional.empty();
+        }
+        return twitterUserSettingRepository.findFirstByScreenNameIgnoreCase(normalized);
+    }
+
+    private String normalizeScreenName(String screenName) {
+        if (StringUtils.isBlank(screenName)) {
+            return null;
+        }
+        String normalized = screenName.trim();
+        while (normalized.startsWith("@")) {
+            normalized = normalized.substring(1).trim();
+        }
+        return StringUtils.isBlank(normalized) ? null : normalized;
     }
 
     /**

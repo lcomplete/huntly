@@ -439,6 +439,33 @@ class TweetParserTest {
                 .containsExactlyInAnyOrder("4001", "4002");
     }
 
+    @Test
+    void tweetsToPagesSupportsXWebHistoryBookmarkTimelinesAndSearch() throws JsonProcessingException {
+        Map<String, Object> bookmarkEntry = timelineTweetEntry("5001", coreOnlyUser(), false);
+        Map<String, Object> bookmarkSearchRoot = map("data", map(
+                "search_by_raw_query", map(
+                        "bookmarks_search_timeline", map(
+                                "timeline", map(
+                                        "instructions", List.of(
+                                                map("__typename", "TimelineAddEntries", "entries", List.of(bookmarkEntry))
+                                        )
+                                )
+                        )
+                )
+        ));
+
+        InterceptTweets searchTweets = new InterceptTweets();
+        searchTweets.setCategory("bookmark");
+        searchTweets.setJsonData(new ObjectMapper().writeValueAsString(bookmarkSearchRoot));
+
+        TweetParser parser = new TweetParser();
+        var pages = parser.tweetsToPages(searchTweets);
+        assertThat(pages).hasSize(1);
+        assertThat(pages.get(0).getPage().getCategory()).isEqualTo("bookmark");
+        assertThat(pages.get(0).getPage().getPageUniqueId()).isEqualTo("5001");
+        assertThat(pages.get(0).getPage().getAuthorScreenName()).isEqualTo("core_user");
+    }
+
     private String timelineJson(List<Map<String, Object>> entries) throws JsonProcessingException {
         Map<String, Object> root = map("data", map("home", map("home_timeline_urt", map("instructions", List.of(
                 map("type", "TimelineAddEntries", "entries", entries)
