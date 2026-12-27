@@ -6,6 +6,7 @@ type RegisteredContentScript = {
   matches: string[];
   js: string[];
   runAt: "document_start" | "document_end" | "document_idle";
+  world?: "ISOLATED" | "MAIN";
 };
 
 type DynamicScriptingApi = typeof chrome.scripting & {
@@ -47,6 +48,21 @@ async function ensureContentScriptsRegistered(): Promise<void> {
         matches: ["<all_urls>"],
         js: ["content-scripts/content.js"],
         runAt: "document_start",
+      });
+    }
+
+    if (!registeredIds.has("huntly:tweet-interceptor")) {
+      scriptsToRegister.push({
+        id: "huntly:tweet-interceptor",
+        matches: [
+          "*://x.com/*",
+          "*://twitter.com/*",
+          "*://mobile.x.com/*",
+          "*://mobile.twitter.com/*",
+        ],
+        js: ["content-scripts/tweet-interceptor.js"],
+        runAt: "document_start",
+        world: "MAIN",
       });
     }
 

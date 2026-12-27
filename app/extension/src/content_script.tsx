@@ -1,24 +1,23 @@
 import { log } from "./logger";
 import { setupRssDetectionListener } from "./rss/rssContentDetector";
 
-// 判断是否需要注入 tweet_interceptor
-function shouldInjectTweetInterceptor(): boolean {
-  const supportDomains = ["twitter.com", "x.com"];
-  return supportDomains.indexOf(window.location.hostname) >= 0;
-}
+const TWEET_INTERCEPTOR_MESSAGE_TYPES = new Set([
+  "auto_save_tweets",
+  "read_tweet",
+]);
 
 export function initContentScript(): void {
   log("content script loaded");
 
-  if (shouldInjectTweetInterceptor()) {
-    const script = document.createElement("script");
-    script.setAttribute("type", "text/javascript");
-    script.setAttribute("src", chrome.runtime.getURL("/tweet-interceptor.js"));
-    document.documentElement.appendChild(script);
-  }
-
   window.addEventListener("message", function (event: MessageEvent<Message>) {
-    if (event.data && typeof event.data.type === 'string') {
+    if (event.source !== window) {
+      return;
+    }
+    if (
+      event.data &&
+      typeof event.data.type === "string" &&
+      TWEET_INTERCEPTOR_MESSAGE_TYPES.has(event.data.type)
+    ) {
       chrome.runtime.sendMessage(event.data);
     }
   });

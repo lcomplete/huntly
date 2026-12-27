@@ -166,12 +166,6 @@ export default defineConfig({
     },
     permissions: ["storage", "tabs", "contextMenus"],
     host_permissions: ["<all_urls>"],
-    web_accessible_resources: [
-      {
-        resources: ["/tweet-interceptor.js"],
-        matches: ["<all_urls>"],
-      },
-    ],
     browser_specific_settings:
       browser === "firefox"
         ? {
