@@ -61,6 +61,18 @@ public class GlobalSetting implements Serializable {
     @Column(name = "auto_save_tweet_min_likes")
     private Integer autoSaveTweetMinLikes;
 
+    @Column(name = "backup_path")
+    private String backupPath;
+
+    @Column(name = "enable_database_backup")
+    private Boolean enableDatabaseBackup;
+
+    @Column(name = "backup_keep_count")
+    private Integer backupKeepCount;
+
+    @Column(name = "backup_time")
+    private String backupTime;
+
     @Column(name = "created_at")
     private Instant createdAt;
 

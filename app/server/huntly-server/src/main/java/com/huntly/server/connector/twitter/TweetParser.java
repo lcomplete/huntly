@@ -119,15 +119,16 @@ public class TweetParser {
             return contents;
         }
 
-        String insType = firstNonBlankText(instruction, "type", "__typename");
-        if ("TimelineAddEntries".equals(insType)) {
-            JsonNode entries = instruction.path("entries");
-            if (entries.isArray()) {
-                for (JsonNode entry : entries) {
-                    collectEntryItemContents(entry, contents);
-                }
+        JsonNode entries = instruction.path("entries");
+        if (entries.isArray()) {
+            for (JsonNode entry : entries) {
+                collectEntryItemContents(entry, contents);
             }
-        } else if ("TimelinePinEntry".equals(insType) || "TimelineReplaceEntry".equals(insType)) {
+            return contents;
+        }
+
+        String insType = firstNonBlankText(instruction, "type", "__typename");
+        if ("TimelinePinEntry".equals(insType) || "TimelineReplaceEntry".equals(insType) || instruction.path("entry").isObject()) {
             collectEntryItemContents(instruction.path("entry"), contents);
         } else if ("TimelineAddToModule".equals(insType)) {
             JsonNode moduleItems = firstArray(instruction, "module_items", "moduleItems");
@@ -161,7 +162,7 @@ public class TweetParser {
             }
         } else {
             JsonNode itemContent = firstObject(content, "itemContent", "content");
-            if (itemContent != null && itemContent.isObject()) {
+            if (isTimelineTweet(itemContent)) {
                 contents.add(itemContent);
             }
         }
@@ -195,7 +196,7 @@ public class TweetParser {
             parsedPages.add(parsedPage);
         }
         if (quotedTweet != null) {
-            ParsedTweetPage quotedParsedPage = getParsedTweetPageFromDetail(category, quotedTweet, null, null, true);
+            ParsedTweetPage quotedParsedPage = getParsedTweetPageFromDetail(category, quotedTweet, quotedTweet.path("views"), null, true);
             if (quotedParsedPage != null) {
                 parsedPages.add(quotedParsedPage);
             }
@@ -248,12 +249,8 @@ public class TweetParser {
         if (tweet == null || !tweet.isObject()) {
             return false;
         }
-        JsonNode userResult = tweet.path("core").path("user_results").path("result");
-        if (!userResult.isObject()) {
-            return false;
-        }
-        boolean hasUserInfo = userResult.path("legacy").isObject() || userResult.path("core").isObject();
-        if (!hasUserInfo) {
+        boolean hasTweetData = tweet.path("legacy").isObject() || tweet.path("details").isObject();
+        if (!hasTweetData) {
             return false;
         }
         String tweetId = firstNonBlankText(tweet.path("legacy"), "id_str");
@@ -263,7 +260,8 @@ public class TweetParser {
         if (StringUtils.isBlank(tweetId)) {
             return false;
         }
-        return parseCreatedAt(tweet) != null;
+        JsonNode userResult = tweet.path("core").path("user_results").path("result");
+        return userResult.isObject() && (userResult.path("legacy").isObject() || userResult.path("core").isObject());
     }
 
     private ParsedTweetPage getParsedTweetPageFromDetail(String category, JsonNode tweetNode, JsonNode views, JsonNode quotedTweet, boolean isFromQuote) {
@@ -294,16 +292,11 @@ public class TweetParser {
     private long calcVoteScore(TweetProperties tweetProperties) {
         int retweetCount = ObjectUtils.defaultIfNull(tweetProperties.getRetweetCount(), 0) + ObjectUtils.defaultIfNull(tweetProperties.getQuoteCount(), 0);
         int favoriteCount = ObjectUtils.defaultIfNull(tweetProperties.getFavoriteCount(), 0);
-        long tweetMilli = tweetProperties.getCreatedAt().toEpochMilli();
+        long tweetMilli = tweetProperties.getCreatedAt() != null ? tweetProperties.getCreatedAt().toEpochMilli() : 0L;
         return (retweetCount * 8L + favoriteCount) * 10000000000L + tweetMilli / 1000L;
     }
 
     private TweetProperties getTweetProperties(JsonNode tweetNode, JsonNode views, JsonNode quotedTweet) {
-        Instant createdAt = parseCreatedAt(tweetNode);
-        if (createdAt == null) {
-            return null;
-        }
-
         JsonNode legacy = tweetNode.path("legacy");
         JsonNode details = tweetNode.path("details");
         JsonNode counts = tweetNode.path("counts");
@@ -356,8 +349,8 @@ public class TweetParser {
             fullText = firstNonNullText(details, "full_text");
         }
         tweetProperties.setFullText(fullText != null ? fullText : "");
-        tweetProperties.setUrl("https://twitter.com/" + tweetProperties.getUserScreeName() + "/status/" + tweetIdStr);
-        tweetProperties.setCreatedAt(createdAt);
+        tweetProperties.setUrl(buildTweetUrl(tweetProperties.getUserScreeName(), tweetIdStr));
+        tweetProperties.setCreatedAt(parseCreatedAt(tweetNode));
 
         // note tweet
         JsonNode noteEntitySet = null;
@@ -460,30 +453,9 @@ public class TweetParser {
         }
 
         // link card
-        JsonNode cardLegacy = tweetNode.path("card").path("legacy");
-        if (cardLegacy.isObject()) {
-            var card = new TweetProperties.Card();
-            card.setType(firstNonBlankText(cardLegacy, "name"));
-            JsonNode bindingValues = cardLegacy.path("binding_values");
-            if (bindingValues.isArray()) {
-                for (JsonNode bindingValue : bindingValues) {
-                    String key = bindingValue.path("key").asText("");
-                    JsonNode valueNode = bindingValue.path("value");
-                    if ("card_url".equals(key)) {
-                        card.setUrl(firstNonBlankText(valueNode, "string_value"));
-                    } else if ("title".equals(key)) {
-                        card.setTitle(firstNonBlankText(valueNode, "string_value"));
-                    } else if ("description".equals(key)) {
-                        card.setDescription(firstNonBlankText(valueNode, "string_value"));
-                    } else if ("summary_photo_image".equals(key)) {
-                        card.setImageUrl(firstNonBlankText(valueNode.path("image_value"), "url"));
-                    } else if ("domain".equals(key)) {
-                        card.setDomain(firstNonBlankText(valueNode, "string_value"));
-                    } else if ("thumbnail_image".equals(key)) {
-                        card.setThumbnailImageUrl(firstNonBlankText(valueNode.path("image_value"), "url"));
-                    }
-                }
-            }
+        JsonNode rawCard = tweetNode.path("card");
+        if (rawCard.isObject()) {
+            var card = parseTweetCard(rawCard);
             if (StringUtils.isNotBlank(firstExpandedUrl)) {
                 card.setUrl(firstExpandedUrl);
             }
@@ -508,6 +480,82 @@ public class TweetParser {
         }
 
         return tweetProperties;
+    }
+
+    private TweetProperties.Card parseTweetCard(JsonNode rawCard) {
+        var card = new TweetProperties.Card();
+        card.setUrl(firstNonBlankText(rawCard, "rest_id"));
+        JsonNode cardLegacy = rawCard.path("legacy");
+        if (!cardLegacy.isObject()) {
+            return card;
+        }
+        card.setType(firstNonBlankText(cardLegacy, "name"));
+        JsonNode bindingValues = cardLegacy.get("binding_values");
+        if (bindingValues == null || bindingValues.isNull()) {
+            return card;
+        }
+        if (bindingValues.isObject()) {
+            bindingValues.fields().forEachRemaining(entry -> setCardBindingValue(card, entry.getKey(), entry.getValue()));
+        } else if (bindingValues.isArray()) {
+            for (JsonNode bindingValue : bindingValues) {
+                if (bindingValue == null || bindingValue.isNull()) {
+                    continue;
+                }
+                setCardBindingValue(card, firstNonBlankText(bindingValue, "key"), bindingValue.get("value"));
+            }
+        }
+        return card;
+    }
+
+    private void setCardBindingValue(TweetProperties.Card card, String key, JsonNode valueNode) {
+        if (StringUtils.isBlank(key) || valueNode == null || valueNode.isNull()) {
+            return;
+        }
+        if ("card_url".equals(key)) {
+            card.setUrl(getCardStringValue(valueNode));
+        } else if ("title".equals(key)) {
+            card.setTitle(getCardStringValue(valueNode));
+        } else if ("description".equals(key)) {
+            card.setDescription(getCardStringValue(valueNode));
+        } else if ("summary_photo_image".equals(key)) {
+            card.setImageUrl(getCardImageUrl(valueNode));
+        } else if ("domain".equals(key)) {
+            card.setDomain(getCardStringValue(valueNode));
+        } else if ("thumbnail_image".equals(key)) {
+            card.setThumbnailImageUrl(getCardImageUrl(valueNode));
+        }
+    }
+
+    private String getCardStringValue(JsonNode valueNode) {
+        if (valueNode == null || valueNode.isNull()) {
+            return null;
+        }
+        JsonNode stringValue = valueNode.get("string_value");
+        if (stringValue != null && !stringValue.isNull()) {
+            return stringValue.asText();
+        }
+        return valueNode.isTextual() ? valueNode.asText() : null;
+    }
+
+    private String getCardImageUrl(JsonNode valueNode) {
+        if (valueNode == null || valueNode.isNull()) {
+            return null;
+        }
+        JsonNode imageValue = valueNode.get("image_value");
+        if (imageValue != null && imageValue.isObject()) {
+            return firstNonBlankText(imageValue, "url");
+        }
+        return firstNonBlankText(valueNode, "url");
+    }
+
+    private String buildTweetUrl(String screenName, String tweetId) {
+        if (StringUtils.isBlank(tweetId)) {
+            return null;
+        }
+        if (StringUtils.isBlank(screenName)) {
+            return "https://x.com/i/web/status/" + tweetId;
+        }
+        return "https://x.com/" + screenName + "/status/" + tweetId;
     }
 
     private List<TweetProperties.Media> parseMedias(JsonNode tweetNode, JsonNode legacy) {
@@ -736,6 +784,9 @@ public class TweetParser {
     }
 
     private String getTweetSmallMediaUrl(String mediaUrlHttps) {
+        if (StringUtils.isBlank(mediaUrlHttps)) {
+            return mediaUrlHttps;
+        }
         String smallMediaUrl = mediaUrlHttps;
         int dotIndex = mediaUrlHttps.lastIndexOf(".");
         if (dotIndex > 0 && dotIndex < mediaUrlHttps.length() - 1) {
