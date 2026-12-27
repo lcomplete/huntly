@@ -60,6 +60,11 @@ public class PageListService {
     }
 
     public List<PageItem> getPageItems(PageListQuery listQuery) {
+        return getPageItems(listQuery, null);
+    }
+
+    /** Offset-based callers get one extra row to detect the next page without a count query. */
+    public List<PageItem> getPageItems(PageListQuery listQuery, Integer offset) {
         // query
         var listSort = PageListSort.LAST_READ_AT;
         if (listQuery.getSort() != null) {
@@ -132,7 +137,9 @@ public class PageListService {
                 .build();
         org.springframework.data.domain.Sort sort = (listQuery.isAsc() ? Sorts.builder().asc(sortField) : Sorts.builder().desc(sortField)).build();
         var size = PageSizeUtils.getPageSize(listQuery.getCount());
-        List<Page> pages = pageRepository.findAll(specs, size, sort);
+        List<Page> pages = offset == null ? pageRepository.findAll(specs, size, sort)
+                : pageRepository.findAll(specs, offset, size + 1,
+                        sort.and(org.springframework.data.domain.Sort.by("id").descending()));
         // todo enhance query
 
         // mapper

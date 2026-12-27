@@ -19,7 +19,10 @@ export default function SignIn() {
   const [isUserSet, setIsUserSet] = useState(true);
   const {enqueueSnackbar} = useSnackbar();
   const api = AuthControllerApiFactory();
-  const [params,setParams] = useSearchParams();
+  const [params] = useSearchParams();
+  const from = params.get("from");
+  const isMcpLogin = from?.startsWith("/oauth/authorize?") || from?.startsWith("/oauth/consent?");
+  const isReaderApproval = from?.startsWith("/ai/approve?");
 
   useEffect(() => {
     api.isUserSetUsingGET().then(res => {
@@ -55,8 +58,8 @@ export default function SignIn() {
       if (canLogin) {
         api.signinUsingPOST(values).then((loginRes) => {
           if (loginRes.data.code === 0) {
-            if(params.get("from")!=null){
-              window.location.href = params.get("from");
+            if(from!=null){
+              window.location.href = from;
             }
             else {
               window.location.href = '/';
@@ -83,6 +86,9 @@ export default function SignIn() {
             <h1 className="text-xl sm:text-2xl">{t('signIn')}</h1>
           </div>
 
+          {isUserSet && (isMcpLogin || isReaderApproval) && (
+            <p className="text-sm text-slate-600 mb-3">{t(isReaderApproval ? 'readerSignIn' : 'mcpSignIn')}</p>
+          )}
           <div>
             <TextField
               autoFocus
@@ -142,10 +148,10 @@ export default function SignIn() {
           </div>
         </form>
 
-        <div className={'text-center mt-12 sm:mt-20 mb-6 text-gray-400 text-sm sm:text-base'}>Copyright © <a
-          href={'https://twitter.com/lcomplete_wild'} target={'_blank'}
-          className={'text-sky-600 hover:underline'}>lcomplete</a> 2023.
-        </div>
+        <footer className="text-center mt-12 sm:mt-20 mb-6 text-gray-400 text-sm sm:text-base">
+          Copyright © <a href="https://twitter.com/lcomplete_wild" target="_blank" rel="noreferrer"
+                         className="text-sky-600 hover:underline">lcomplete</a> 2023
+        </footer>
       </div>
     </Paper>
   </div>

@@ -33,7 +33,7 @@ public class ListRssItemsTool implements McpTool {
 
     @Override
     public String getDescription() {
-        return "Get articles from a specific RSS feed by connector_id (call list_rss_feeds first to get IDs). IMPORTANT: Each result includes 'huntlyUrl' (Huntly's reading page) and 'url' (original source). When referencing content, prefer using huntlyUrl as the primary link.";
+        return "Get articles from a specific RSS feed by connector_id (call list_rss_feeds first to get IDs).";
     }
 
     @Override

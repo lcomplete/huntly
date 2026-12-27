@@ -13,6 +13,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v3
+        with:
+          fetch-depth: 0
 
       - name: Tag current image as previous
         run: |
@@ -21,7 +23,8 @@ jobs:
 
       - name: Build Docker image
         run: |
-          docker build -f Dockerfile.multistage -t lcomplete/huntly:latest .
+          version=$(git describe --tags --match 'v[0-9]*' --abbrev=0)
+          docker build --build-arg REACT_APP_VERSION="$version" -f Dockerfile.multistage -t lcomplete/huntly:latest .
 
       - name: Clean up old huntly images
         run: |

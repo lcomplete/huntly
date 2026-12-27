@@ -34,7 +34,7 @@ public class ListRecentContentTool implements McpTool {
 
     @Override
     public String getDescription() {
-        return "Get recently saved content across all sources. IMPORTANT: Each result includes 'huntlyUrl' (Huntly's reading page) and 'url' (original source). When referencing content, prefer using huntlyUrl as the primary link.";
+        return "List recent content across all sources by connected time, including automatically collected items. For bookmarks start with list_collections. For explicitly saved library items use get_library_content.";
     }
 
     @Override

@@ -2,6 +2,7 @@ package com.huntly.server.mcp;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.huntly.server.domain.entity.GlobalSetting;
+import com.huntly.server.mcp.oauth.McpOAuthService;
 import com.huntly.server.mcp.tool.McpTool;
 import com.huntly.server.service.GlobalSettingService;
 import com.huntly.server.service.UserService;
@@ -16,6 +17,7 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import java.util.Map;
 
+import static org.hamcrest.Matchers.stringContainsInOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -23,6 +25,7 @@ import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -50,7 +53,7 @@ class McpServerControllerTest {
             toolRegistry,
             globalSettingService,
             userService,
-            new ObjectMapper());
+            new ObjectMapper(), mock(McpOAuthService.class));
 
         @SuppressWarnings("unchecked")
         Map<String, SseEmitter> sessions =
@@ -58,6 +61,53 @@ class McpServerControllerTest {
         sessions.put(SESSION_ID, new SseEmitter());
 
         mockMvc = MockMvcBuilders.standaloneSetup(controller).build();
+    }
+
+    @Test
+    void homeUrlIsAlsoAnMcpEndpointWithItsOwnOAuthMetadata() throws Exception {
+        mockMvc.perform(post("/").contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(header().string("WWW-Authenticate",
+                        "Bearer resource_metadata=\"http://localhost/.well-known/oauth-protected-resource\", scope=\"huntly:read\""));
+        mockMvc.perform(post("/").header("Authorization", "Bearer " + TOKEN)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"ping\"}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.id").value(1));
+    }
+
+    @Test
+    void streamableRequiresBearerEvenWhenBrowserIsSignedIn() throws Exception {
+        mockMvc.perform(post("/api/mcp").principal(() -> "huntly-user"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(header().string("WWW-Authenticate",
+                        "Bearer resource_metadata=\"http://localhost/.well-known/oauth-protected-resource/api/mcp\", scope=\"huntly:read\""));
+    }
+
+    @Test
+    void streamableRejectsCrossOriginAndUnsupportedProtocolVersions() throws Exception {
+        mockMvc.perform(post("/api/mcp").header("Authorization", "Bearer " + TOKEN)
+                        .header("Origin", "https://untrusted.example"))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post("/api/mcp").header("Authorization", "Bearer " + TOKEN)
+                        .header("MCP-Protocol-Version", "unknown"))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(get("/api/mcp").header("Authorization", "Bearer " + TOKEN))
+                .andExpect(status().isMethodNotAllowed()).andExpect(header().string("Allow", "POST"));
+    }
+
+    @Test
+    void streamableNegotiatesVersionAndAcknowledgesNotificationsWithoutReply() throws Exception {
+        mockMvc.perform(post("/api/mcp").header("Authorization", "Bearer " + TOKEN)
+                        .accept(MediaType.APPLICATION_JSON, MediaType.TEXT_EVENT_STREAM)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-06-18\"}}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.result.protocolVersion").value("2025-06-18"))
+                .andExpect(jsonPath("$.result.instructions").value(stringContainsInOrder(
+                        "bookmarks", "list_collections", "list_collection_content", "get_library_content")));
+        mockMvc.perform(post("/api/mcp").header("Authorization", "Bearer " + TOKEN)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}"))
+                .andExpect(status().isAccepted()).andExpect(content().string(""));
     }
 
     @Test

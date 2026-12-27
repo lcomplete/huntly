@@ -12,6 +12,7 @@ import SearchIcon from '@mui/icons-material/Search';
 import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined';
 import SvgIcon from '@mui/material/SvgIcon';
 import SwipeableDrawer from '@mui/material/SwipeableDrawer';
+import Badge from '@mui/material/Badge';
 import { useNavigation, PrimaryNavItem } from '../../contexts/NavigationContext';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ConnectorControllerApiFactory, FolderConnectorView, PageControllerApiFactory, ConnectorItem } from '../../api';
@@ -274,7 +275,7 @@ const PrimaryNavigation: React.FC = () => {
   const { t } = useTranslation('navigation');
   const location = useLocation();
   const queryClient = useQueryClient();
-  const { activeNav, setActiveNav } = useNavigation();
+  const { activeNav, setActiveNav, hasNewVersion } = useNavigation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState<'saved' | 'feeds' | 'settings' | null>(null);
 
   const isMobile = () => window.innerWidth <= 900;
@@ -410,9 +411,13 @@ const PrimaryNavigation: React.FC = () => {
       <Link
         className={`primary-nav-settings ${isSettingsActive ? 'active' : ''}`}
         to="/settings/general"
+        aria-label={t('settings')}
+        title={hasNewVersion ? t('settings:versionUpdated') : t('settings')}
         onClick={handleSettingsClick}
       >
-        <SettingsOutlinedIcon />
+        <Badge variant="dot" color="error" invisible={!hasNewVersion}>
+          <SettingsOutlinedIcon />
+        </Badge>
       </Link>
 
       {/* Mobile Menu Drawer */}

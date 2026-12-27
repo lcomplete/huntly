@@ -119,6 +119,12 @@ export function initWebClipper(): void {
 
   readSyncStorageSettings().then((settings) => {
     cachedParserType = settings.contentParser;
+    const meta = document.querySelector<HTMLMetaElement>("meta[data-huntly='1']");
+    if (meta && settings.serverUrl && URL.canParse(settings.serverUrl) &&
+        new URL(settings.serverUrl).origin === location.origin) {
+      meta.dataset.extensionVersion = chrome.runtime.getManifest().version;
+      window.dispatchEvent(new Event("huntly:extension-version"));
+    }
   });
 
   chrome.storage.onChanged.addListener((changes, areaName) => {

@@ -31,7 +31,7 @@
 | 功能 | 描述 |
 |---------|-------------|
 | 🤖 **AI 内容处理** | 利用 AI 进行摘要、翻译、浏览器扩展内聊天和智能内容分析，支持自定义快捷指令 |
-| 🔌 **MCP & Agent Skills** | MCP 服务器 + Agent Skills，让 AI 助手可搜索您的知识库、RSS 订阅、推文和高亮标注。通过 `npx skills add lcomplete/huntly` 安装 |
+| 🔌 **MCP** | AI 助手可以通过 Streamable HTTP 连接 Huntly 首页地址，在 Huntly 中通过 OAuth 确认只读授权。 |
 | 📚 **网页归档** | 使用 Defuddle 和 Mozilla Readability 自动保存和归档网页，提取正文内容 |
 | 📡 **RSS 订阅管理** | 集中管理所有 RSS 订阅，支持智能分类、OPML 导入/导出和全文搜索 |
 | 🔍 **强大的全文搜索** | Apache Lucene 搜索引擎，IK 分词器支持中文分词，布尔运算符和模糊搜索 |
@@ -117,6 +117,28 @@ sudo xattr -r -d com.apple.quarantine /YOUR_PATH/Huntly.app
 3. 注册后，您将自动登录，扩展将仅发送相关的浏览数据（如保存的页面和推文）到服务器。
 
 **尽情享受吧！**
+
+### 检查更新与查看更新说明
+
+在**设置 → 关于 Huntly** 中，可分别检查 GitHub 上的主站和浏览器插件正式版。主站升级后，设置图标会显示红点，打开「关于 Huntly」后消失。旧版插件可能需要手动输入已安装的版本号才能比较。
+
+发布新版本时，请在打标签前把版本号、日期和中英文摘要添加到 [releaseNotes.json](app/client/src/pages/settings/releaseNotes.json) 中对应列表的开头。这样用户可离线查看历史说明，旧版网站也能从新标签获取更新说明。
+
+### 连接 AI 助手
+
+**在「设置 → Huntly AI → AI Access」复制提示词**，也可以把 `/ai` 链接和问题一起发给助手。例如「`http://localhost:8088/ai` 最近收藏的文章有哪些值得读？」这个公开说明页无需登录，直接读取 HTML 就能获得接入步骤，不包含私人内容。请保留你登录 Huntly 时使用的主机名和端口。
+
+桌面助手可以直接使用 HTTP 接口，也可以在可信的本地仓库中运行 `python3 scripts/huntly-reader.py <说明页地址>`（需要 Python 3 和 curl）。无需配置 MCP 或登录内置浏览器。首次读取时，支持打开本机链接的助手可用系统默认浏览器打开授权页。核对码匹配后点击允许。如果 [Antigravity](https://antigravity.google/docs/browser/) 只返回链接，可按住 Shift 点击，在系统默认浏览器中打开。
+
+确认链接在 10 分钟内有效。客户端只读授权保留 90 天，范围包括收藏夹、已保存和已归档的页面、星标及稍后阅读。本地脚本将专用 Cookie 按站点保存在 `~/.local/state/huntly`（遵循 `XDG_STATE_HOME`）。助手先获取目录和条目数，再按加入日期（`start_date`、`end_date`）筛选。列表默认每页 20 条简要信息，需要翻页时把返回的 `next_offset` 作为 `offset`，仅按 ID 读取候选正文。请优先使用 HTTPS，仅在可信网络使用明文 HTTP。
+
+**原生 MCP 客户端**也可将 Huntly 首页作为 Streamable HTTP 服务地址。同机可使用 `http://localhost:8088/`，跨设备请使用 HTTPS。例如在 Codex CLI 中运行 `codex mcp add huntly --url http://localhost:8088/`。如果没有自动开始登录，再运行 `codex mcp login huntly`。
+
+原生 MCP 的 OAuth 授权覆盖整个知识库。核对回调地址后确认只读访问，客户端会保存连接并可自动续期。在**设置 → Huntly AI → AI Access → 已授权的应用**中，可逐个或一次撤销当前账户的全部应用授权。旧版手动令牌单独管理。请勿在聊天中发送密码或令牌。
+
+询问书签时，Huntly 会提示 AI 先调用 `list_collections` 查看实际的收藏夹层级，结合上下文判断要查的文件夹，再按 ID 调用 `list_collection_content`。「稍后阅读」是独立来源，只有你要求时才合并查询。助手默认引用原文链接，仅查询单条详情时会额外返回 Huntly 阅读链接。
+
+在本机回环地址以外使用 OAuth 时需要 HTTPS。如果使用可信反向代理，请保留外部主机名和协议。启用 `SERVER_FORWARD_HEADERS_STRATEGY=framework` 时，请让代理覆盖转发头，并限制直接访问后端。客户端还可以单独连接 `/api/mcp`，已有 SSE 客户端可继续使用 `/api/mcp/sse`。
 
 ## 参与贡献
 

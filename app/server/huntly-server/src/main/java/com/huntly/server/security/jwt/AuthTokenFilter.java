@@ -9,6 +9,7 @@ import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 
 import com.huntly.server.domain.constant.AppConstants;
+import com.huntly.server.mcp.oauth.McpOAuthService;
 import com.huntly.server.security.services.UserDetailsServiceImpl;
 import lombok.extern.slf4j.Slf4j;
 import org.jetbrains.annotations.NotNull;
@@ -69,7 +70,9 @@ public class AuthTokenFilter extends OncePerRequestFilter {
         String headerAuth = request.getHeader("Authorization");
 
         if (StringUtils.hasText(headerAuth) && headerAuth.startsWith("Bearer ")) {
-            return headerAuth.substring(7);
+            String token = headerAuth.substring(7);
+            // Opaque MCP tokens must never be parsed or logged as login JWTs.
+            return token.startsWith(McpOAuthService.ACCESS_PREFIX) || token.startsWith("sk-huntly-") ? null : token;
         }
         
         Cookie[] cookies = request.getCookies();

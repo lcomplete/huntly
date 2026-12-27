@@ -1,0 +1,285 @@
+{
+  "server": [
+    {
+      "version": "0.6.9",
+      "date": "2026-12-27",
+      "zh": "在「AI Access」复制提示词，发给能访问 Huntly 的 AI 助手。首次在默认浏览器确认只读授权，之后就能按需查询收藏并引用原文。支持逐个或全部撤销授权。新增「关于 Huntly」，可分别检查主站和浏览器插件更新，查看中英文更新说明。",
+      "en": "Copy a prompt from AI Access and send it to an assistant that can reach Huntly. Approve read-only access in your default browser, then ask about saved items and get links to the original sources. Revoke one or all connections at any time. About Huntly adds separate update checks and bilingual release notes for the server and browser extension."
+    },
+    {
+      "version": "0.6.8",
+      "date": "2026-12-27",
+      "zh": "修复 X 新版书签和喜欢页面的自动保存规则。账号名称大小写不同或未提供当前用户名时，也能匹配保存规则。",
+      "en": "Fixed automatic saving from the new X Bookmarks and Likes pages. Rules now handle differences in username capitalization and missing account names."
+    },
+    {
+      "version": "0.6.7",
+      "date": "2026-12-27",
+      "zh": "兼容 X 新旧两种数据格式，改进时间线和单条推文的解析。媒体信息缺失时，图片和视频卡片也能正常处理。",
+      "en": "Huntly now reads both generations of X timelines and individual posts. Missing media metadata no longer interrupts card processing."
+    },
+    {
+      "version": "0.6.6",
+      "date": "2026-05-24",
+      "zh": "可定时备份 SQLite 数据库，设置备份目录和保留份数，并在设置中下载备份。搜索支持按时间范围筛选。",
+      "en": "Schedule SQLite backups, choose where to store them and how many to keep, and download them from Settings. Search now supports date ranges."
+    },
+    {
+      "version": "0.6.5",
+      "date": "2026-05-13",
+      "zh": "桌面端每 24 小时检查更新，重启后保留服务端版本信息。修复移动端长按高亮和部分 X 推文的解析问题。",
+      "en": "The desktop app checks for updates daily and remembers the server version after a restart. Fixed mobile text highlighting and parsing for some X posts."
+    },
+    {
+      "version": "0.6.4",
+      "date": "2026-04-28",
+      "zh": "MCP 搜索支持筛选日期、内容类型和阅读状态，可查询收藏夹与 X 保存规则。桌面端支持更新服务端并在失败时回滚。",
+      "en": "MCP search gained filters for dates, content type and read status, plus tools for collections and X saving rules. Desktop server updates can roll back after a failure."
+    },
+    {
+      "version": "0.6.3",
+      "date": "2026-04-26",
+      "zh": "推文详情采用专用排版，自动生成易读标题。浏览器标签页标题会随当前内容变化。",
+      "en": "Posts now open in a dedicated reader with automatically generated titles. Browser tab titles follow the content you open."
+    },
+    {
+      "version": "0.6.2",
+      "date": "2026-04-19",
+      "zh": "支持批量删除文件夹中的订阅源，并设置默认抓取间隔。修复空文件夹不显示的问题，改进 MCP 响应处理。",
+      "en": "Remove all feeds in a folder and set a default refresh interval. Empty folders are visible again, and MCP responses are handled more reliably."
+    },
+    {
+      "version": "0.6.1",
+      "date": "2026-03-21",
+      "zh": "修复搜索框输入和自动补全导致搜索失效的问题。",
+      "en": "Fixed input and autocomplete errors that could prevent searches from running."
+    },
+    {
+      "version": "0.6.0",
+      "date": "2026-03-21",
+      "zh": "网站新增中英文界面，可在设置中切换显示语言。",
+      "en": "Choose English or Chinese for the web interface in Settings."
+    },
+    {
+      "version": "0.5.9",
+      "date": "2026-03-07",
+      "zh": "复用 HTTP 连接以加快 RSS 抓取，调整连接超时和 Docker 内存配置，提升高负载下的稳定性。",
+      "en": "RSS refreshes reuse HTTP connections. Updated timeouts and Docker memory settings improve stability under load."
+    },
+    {
+      "version": "0.5.8",
+      "date": "2026-02-23",
+      "zh": "插件可在保存后编辑页面详情。再次抓取同一页面时，会保留此前的编辑内容。",
+      "en": "The extension can edit page details after saving. Capturing a page again preserves earlier edits."
+    },
+    {
+      "version": "0.5.7",
+      "date": "2026-01-30",
+      "zh": "插件开始独立发布，支持 AI 文章处理。服务端改进 X 保存规则、文章摘要提取和设置缓存。",
+      "en": "The browser extension gained AI tools and its own release schedule. Improved X saving rules, article excerpts and settings caching on the server."
+    },
+    {
+      "version": "0.5.6",
+      "date": "2026-01-20",
+      "zh": "未分类条目按创建时间排序。补全加入收藏夹的时间，改善收藏顺序的一致性。",
+      "en": "Unsorted items now use creation time for sorting. Missing collection timestamps are filled in to keep the order consistent."
+    },
+    {
+      "version": "0.5.5",
+      "date": "2026-01-20",
+      "zh": "可按日期、来源、类型和保存状态筛选资料，预览后批量移到指定收藏夹。改进 RSS 抓取性能。",
+      "en": "Filter pages by date, source, type or save status, preview the matches and move them together. RSS fetching is faster."
+    },
+    {
+      "version": "0.5.4",
+      "date": "2026-01-19",
+      "zh": "支持拖动排列收藏夹和分组、自定义图标。X 保存规则可以把推文、书签和喜欢直接送到指定收藏夹。",
+      "en": "Reorder folders and groups by dragging, and choose custom icons. X rules can file posts, bookmarks and likes directly into a collection."
+    },
+    {
+      "version": "0.5.3",
+      "date": "2026-01-14",
+      "zh": "新增 MCP 服务，AI 助手可以检索文章与高亮，读取资料库、RSS、GitHub 星标和推文。",
+      "en": "Added an MCP server so assistants can search articles, read highlights and browse the library, RSS feeds, starred repositories and saved posts."
+    },
+    {
+      "version": "0.5.2",
+      "date": "2026-01-12",
+      "zh": "改进订阅源分组、已读状态同步和日期筛选。订阅与推文可在未读和全部内容间切换。",
+      "en": "Improved feed grouping, read-state syncing and date filters. Switch between unread and all items in feeds and posts."
+    },
+    {
+      "version": "0.5.1",
+      "date": "2026-01-10",
+      "zh": "重新设计首页、双栏导航和设置。侧栏显示稍后阅读数量，并支持导出资料库。",
+      "en": "Redesigned the home page, navigation and settings. See the Read Later count in the sidebar and export your library."
+    },
+    {
+      "version": "0.5.0",
+      "date": "2025-11-30",
+      "zh": "可保存选中的网页片段或对片段运行 AI 指令。长文新增目录，方便快速跳转。",
+      "en": "Save selected snippets or run AI commands on them. A table of contents helps you navigate long articles."
+    },
+    {
+      "version": "0.4.9",
+      "date": "2025-09-18",
+      "zh": "改进高亮选区和换行显示，文章内与高亮列表中的文本排版更清晰。",
+      "en": "Improved text selection and preserved line breaks in articles and the highlights list."
+    },
+    {
+      "version": "0.4.8",
+      "date": "2025-09-17",
+      "zh": "新增文章高亮功能，可保存选中的段落并集中查看。",
+      "en": "Highlight passages while reading and revisit them in a dedicated list."
+    },
+    {
+      "version": "0.4.7",
+      "date": "2025-09-01",
+      "zh": "支持导出 Markdown。修复部分网页请求异常、旧版日志配置兼容性及滚动标记已读的问题。",
+      "en": "Added Markdown export. Fixed request handling, compatibility with older logging settings and marking items read on scroll."
+    },
+    {
+      "version": "0.4.6",
+      "date": "2025-06-29",
+      "zh": "支持滚动经过文章时自动标记已读，可切换查看全部文章。改进推文与转发内容解析。",
+      "en": "Automatically mark articles as read when scrolling past them, or show all articles. Improved parsing of posts and reposts."
+    },
+    {
+      "version": "0.4.5",
+      "date": "2025-06-27",
+      "zh": "新增文章 AI 快捷指令，可快速生成摘要、翻译和提取要点。",
+      "en": "Article shortcuts let you summarize, translate and extract key points with AI."
+    },
+    {
+      "version": "0.3.9",
+      "date": "2024-08-29",
+      "zh": "RSS 抓取开始使用 HTTP 缓存，减少重复更新。",
+      "en": "RSS fetching now uses HTTP caching to avoid repeated article updates."
+    },
+    {
+      "version": "0.3.8",
+      "date": "2024-05-24",
+      "zh": "支持将订阅源导出为 OPML 文件。",
+      "en": "Export feed subscriptions as an OPML file."
+    },
+    {
+      "version": "0.3.7",
+      "date": "2023-04-28",
+      "zh": "支持按网址、作者和时间范围搜索，推文可按热度排序。",
+      "en": "Search by URL, author or date range and sort posts by popularity."
+    },
+    {
+      "version": "0.3.6",
+      "date": "2023-04-23",
+      "zh": "改善手机浏览器中的页面布局和操作体验。",
+      "en": "Improved layout and usability on mobile browsers."
+    },
+    {
+      "version": "0.3.5",
+      "date": "2023-04-14",
+      "zh": "新增 Windows 和 macOS 桌面客户端，支持在本机运行服务端。增加网页静态资源缓存，适配 Twitter 书签 v2 接口。",
+      "en": "Run Huntly locally on Windows and macOS with the new desktop app. Added caching for web assets and support for Twitter Bookmarks v2."
+    },
+    {
+      "version": "0.3.4",
+      "date": "2023-04-07",
+      "zh": "修复推文保存失败的问题。",
+      "en": "Fixed a problem with saving tweets."
+    },
+    {
+      "version": "0.3.3",
+      "date": "2023-04-03",
+      "zh": "修复了几处界面显示问题。",
+      "en": "Fixed minor display issues."
+    },
+    {
+      "version": "0.3.2",
+      "date": "2023-03-29",
+      "zh": "缩短服务端响应时间，支持保存长推文。",
+      "en": "Improved server response times and added support for long tweets."
+    },
+    {
+      "version": "0.3.1",
+      "date": "2023-03-27",
+      "zh": "支持手动加载文章全文，并修复了一些问题。",
+      "en": "Added manual loading of full articles and fixed several bugs.",
+      "prerelease": true
+    },
+    {
+      "version": "0.3.0",
+      "date": "2023-03-25",
+      "zh": "浏览器插件支持自动和手动保存，可配置黑名单、管理员和代理。",
+      "en": "The browser extension supports automatic and manual saves. Added controls for blocked sites, administrator details and proxies.",
+      "prerelease": true
+    },
+    {
+      "version": "0.2.0",
+      "date": "2023-03-05",
+      "zh": "支持修改用户信息，配置 GitHub 星标同步和网络代理。",
+      "en": "Added account editing, GitHub star syncing and proxy settings.",
+      "prerelease": true
+    }
+  ],
+  "extension": [
+    {
+      "version": "0.6.1",
+      "date": "2026-12-27",
+      "zh": "修复 X 书签、喜欢和书签搜索的采集。直接打开或刷新页面时能捕获首屏推文，切换账号后会重新识别用户。",
+      "en": "Fixed capture of bookmarks, likes and bookmark searches on X. The extension picks up the first posts on a fresh page load and recognizes account changes."
+    },
+    {
+      "version": "0.6.0",
+      "date": "2026-12-27",
+      "zh": "适配新版 X 网页的数据请求和页面结构，恢复自动采集。改用 Manifest V3 的主页面脚本，减少页面加载时机造成的遗漏。",
+      "en": "Restored automatic capture on the redesigned X website. A Manifest V3 script now handles both fetch and XHR requests as the page loads."
+    },
+    {
+      "version": "0.5.9",
+      "date": "2026-04-28",
+      "zh": "停止对话会同时取消正在执行的工具请求。支持重试消息、查询当前时间和更长的多步任务，修复流式输出时的滚动抖动。",
+      "en": "Stopping a chat also cancels running tools. Retry messages, check the time and run longer tasks. Streaming responses now scroll more smoothly."
+    },
+    {
+      "version": "0.5.8",
+      "date": "2026-04-27",
+      "zh": "改进通义千问、智谱 GLM 和 MiniMax 的思考过程显示，等待模型回复时持续显示加载状态。",
+      "en": "Improved streaming of reasoning from Qwen, GLM and MiniMax. A progress indicator stays visible while the model prepares its response."
+    },
+    {
+      "version": "0.5.7",
+      "date": "2026-04-26",
+      "zh": "修复从工具栏打开侧边栏时偶尔失败的问题。",
+      "en": "Fixed an intermittent failure when opening the browser side panel."
+    },
+    {
+      "version": "0.5.6",
+      "date": "2026-04-26",
+      "zh": "侧边栏支持中英文切换、MCP 工具和图片操作。可从右键菜单发送选中文本或图片，并使用 DeepSeek V4 模型。",
+      "en": "The side panel gained English and Chinese interfaces, MCP tools and DeepSeek V4 models. Send selected text or images from the context menu."
+    },
+    {
+      "version": "0.5.4",
+      "date": "2026-03-16",
+      "zh": "新增思考模式和实时预览，扩展模型服务支持。改进网页导出和模型选择器，修复部分流式响应的解析问题。",
+      "en": "Added a reasoning toggle, live previews and more model providers. Improved page exports and the model picker, and fixed parsing for streamed responses."
+    },
+    {
+      "version": "0.5.3",
+      "date": "2026-02-23",
+      "zh": "保存时可编辑标题和描述、选择收藏夹，工具栏图标显示保存状态。右键菜单可直接打开阅读模式，详情编辑需要更新服务端。",
+      "en": "Edit titles and descriptions, choose a collection and see save status in the toolbar. Open reading mode from the context menu. Editing details requires a server update."
+    },
+    {
+      "version": "0.5.2",
+      "date": "2026-01-31",
+      "zh": "改善服务端无法连接时的提示，并在断开连接时隐藏依赖 Huntly 服务的 AI 选项。",
+      "en": "Improved connection error messages and hid server-dependent AI actions when Huntly is unreachable."
+    },
+    {
+      "version": "0.5.1",
+      "date": "2026-01-30",
+      "zh": "支持用多种 AI 服务生成摘要、翻译文章和提取重点。可选择目标语言，保存前实时预览处理结果。",
+      "en": "Summarize, translate or extract key points with a choice of AI providers. Pick a target language and preview results before saving."
+    }
+  ]
+}

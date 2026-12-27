@@ -34,7 +34,7 @@ public class ListGithubStarsTool implements McpTool {
 
     @Override
     public String getDescription() {
-        return "Get recently starred GitHub repositories synced from user's GitHub account. IMPORTANT: Each result includes 'huntlyUrl' (Huntly's reading page) and 'url' (GitHub repo URL). When referencing content, prefer using huntlyUrl as the primary link.";
+        return "Get recently starred GitHub repositories synced from user's GitHub account.";
     }
 
     @Override

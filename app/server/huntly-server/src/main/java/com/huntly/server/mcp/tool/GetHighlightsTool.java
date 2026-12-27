@@ -34,7 +34,7 @@ public class GetHighlightsTool implements McpTool {
 
     @Override
     public String getDescription() {
-        return "Get user-highlighted text passages from articles. Returns highlighted text along with source article info, sorted by creation time (newest first). IMPORTANT: Each result includes 'huntlyUrl' (Huntly's reading page for the source article). When referencing content, prefer using huntlyUrl as the primary link.";
+        return "Get user-highlighted text passages from articles. Returns highlighted text along with source article info, sorted by creation time (newest first). Cite the original article in pageUrl.";
     }
 
     @Override
@@ -72,7 +72,6 @@ public class GetHighlightsTool implements McpTool {
                     .pageId(h.getPageId())
                     .pageTitle(h.getPageTitle())
                     .pageUrl(h.getPageUrl())
-                    .huntlyUrl(mcpUtils.buildHuntlyUrl(h.getPageId()))
                     .highlightedText(h.getHighlightedText())
                     .createdAt(h.getCreatedAt() != null ? h.getCreatedAt().toString() : null)
                     .build()

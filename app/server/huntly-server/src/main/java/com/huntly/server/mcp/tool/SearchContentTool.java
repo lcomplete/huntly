@@ -39,7 +39,7 @@ public class SearchContentTool implements McpTool {
 
     @Override
     public String getDescription() {
-        return "Full-text search across all saved content in Huntly. Use this when you have keywords, topics, authors, URLs, collection names, or date ranges and want relevance-ranked results. Supports Chinese/English tokenization and advanced syntax in query: url:{pattern}, author:{name}, collection:{name}. Wrap advanced values that contain spaces in quotes, for example collection:\"Daily Reads\" or author:\"Jane Doe\"; escape quotes inside quoted values with backslash. Use start_date/end_date with date_field for time filtering. Results are sorted by relevance, with title matches weighted higher than content matches. IMPORTANT: Each result includes 'huntlyUrl' (Huntly's reading page) and 'url' (original source). When referencing content, prefer using huntlyUrl as the primary link.";
+        return "Full-text search across all saved content in Huntly. Use this when you have keywords, topics, authors, URLs, collection names, or date ranges and want relevance-ranked results. Supports Chinese/English tokenization and advanced syntax in query: url:{pattern}, author:{name}, collection:{name}. Wrap advanced values that contain spaces in quotes, for example collection:\"Daily Reads\" or author:\"Jane Doe\"; escape quotes inside quoted values with backslash. Use start_date/end_date with date_field for time filtering. Results are sorted by relevance, with title matches weighted higher than content matches.";
     }
 
     @Override

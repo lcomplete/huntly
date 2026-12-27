@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { Box, Tab, Tabs } from "@mui/material";
 import ArticleShortcutSetting from "./ArticleShortcutSetting";
+import AiAccessGuide from "./AiAccessGuide";
 import McpSetting from "./McpSetting";
 import BoltIcon from '@mui/icons-material/Bolt';
 import HubIcon from '@mui/icons-material/Hub';
@@ -52,13 +53,14 @@ export default function HuntlyAISetting() {
       <Box sx={{ borderBottom: 1, borderColor: 'divider', mb: 2 }}>
         <Tabs value={tabValue} onChange={handleTabChange} aria-label="huntly ai settings tabs">
           <Tab icon={<BoltIcon />} iconPosition="start" label={t('settings:articleShortcuts')} {...a11yProps(0)} sx={{ minHeight: 48 }} />
-          <Tab icon={<HubIcon />} iconPosition="start" label={t('settings:mcpSettings')} {...a11yProps(1)} sx={{ minHeight: 48 }} />
+          <Tab icon={<HubIcon />} iconPosition="start" label={t('settings:aiAccess')} {...a11yProps(1)} sx={{ minHeight: 48, textTransform: "none" }} />
         </Tabs>
       </Box>
       <TabPanel value={tabValue} index={0}>
         <ArticleShortcutSetting />
       </TabPanel>
       <TabPanel value={tabValue} index={1}>
+        <AiAccessGuide />
         <McpSetting />
       </TabPanel>
     </div>

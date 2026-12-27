@@ -1,6 +1,5 @@
 package com.huntly.server.mcp.tool;
 
-import com.huntly.interfaces.external.dto.PageItem;
 import com.huntly.interfaces.external.model.LibrarySaveStatus;
 import com.huntly.interfaces.external.query.PageListQuery;
 import com.huntly.interfaces.external.query.PageListSort;
@@ -12,7 +11,6 @@ import org.springframework.stereotype.Component;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
 
 /**
  * MCP Tool: list_collection_content - List content in a collection or Unsorted
@@ -67,17 +65,7 @@ public class ListCollectionContentTool implements McpTool {
                 "type", "string",
                 "description", "End date filter (YYYY-MM-DD or ISO 8601). Uses collection time for collections and saved time for Unsorted."
         ));
-        properties.put("limit", Map.of(
-                "type", "integer",
-                "minimum", 1,
-                "maximum", 500,
-                "description", "Number of results to return, max 500"
-        ));
-        properties.put("title_only", Map.of(
-                "type", "boolean",
-                "default", false,
-                "description", "Return only compact fields to reduce token usage"
-        ));
+        mcpUtils.addListOptions(properties);
 
         schema.put("properties", properties);
         return schema;
@@ -90,8 +78,6 @@ public class ListCollectionContentTool implements McpTool {
         String sourceType = mcpUtils.getStringArg(arguments, "source_type");
         String startDate = mcpUtils.getStringArg(arguments, "start_date");
         String endDate = mcpUtils.getStringArg(arguments, "end_date");
-        int limit = Math.min(Math.max(mcpUtils.getIntArg(arguments, "limit", 50), 1), 500);
-        boolean titleOnly = mcpUtils.getBoolArg(arguments, "title_only", false);
 
         if (unsorted && collectionId != null) {
             return Map.of("error", "Use either collection_id or unsorted, not both");
@@ -101,7 +87,6 @@ public class ListCollectionContentTool implements McpTool {
         }
 
         PageListQuery query = new PageListQuery();
-        query.setCount(limit);
         query.setSaveStatus(LibrarySaveStatus.SAVED);
         query.setIncludeArchived(true);
 
@@ -122,15 +107,9 @@ public class ListCollectionContentTool implements McpTool {
             query.setEndDate(endDate);
         }
 
-        List<PageItem> items = pageListService.getPageItems(query);
-
-        Map<String, Object> response = new LinkedHashMap<>();
-        response.put("count", items.size());
+        Map<String, Object> response = mcpUtils.listPage(pageListService, query, arguments);
         response.put("collection_id", collectionId);
         response.put("unsorted", unsorted);
-        response.put("items", items.stream()
-                .map(item -> mcpUtils.toMcpPageItem(item, titleOnly))
-                .collect(Collectors.toList()));
         return response;
     }
 

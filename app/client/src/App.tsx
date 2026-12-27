@@ -22,6 +22,8 @@ import Highlights from "./pages/Highlights";
 import CollectionList from "./pages/CollectionList";
 import { AuthControllerApiFactory } from "./api";
 import SignIn from "./pages/SignIn";
+import McpConsent from "./pages/McpConsent";
+import ReaderApproval from "./pages/ReaderApproval";
 import { GlobalSettingsProvider } from "./contexts/GlobalSettingsContext";
 import Settings from "./pages/settings";
 import SettingsGeneral from "./pages/settings/SettingsGeneral";
@@ -29,6 +31,7 @@ import SettingsHuntlyAI from "./pages/settings/SettingsHuntlyAI";
 import SettingsFeeds from "./pages/settings/SettingsFeeds";
 import SettingsLibrary from "./pages/settings/SettingsLibrary";
 import SettingsAccount from "./pages/settings/SettingsAccount";
+import SettingsAbout from "./pages/settings/SettingsAbout";
 import SettingsGithub from "./pages/settings/SettingsGithub";
 import SettingsX from "./pages/settings/SettingsX";
 
@@ -37,6 +40,8 @@ function App() {
     createRoutesFromElements(
       <Route>
         <Route path="/signin" element={<SignIn />} />
+        <Route path="/oauth/consent" element={<McpConsent />} />
+        <Route path="/ai/approve" element={<ReaderApproval />} />
         <Route element={<Layout />}>
           <Route index element={<Home />} />
           <Route path={"/recently-read"} element={<RecentlyRead />} />
@@ -60,6 +65,7 @@ function App() {
           <Route path="/settings/x" element={<SettingsX />} />
           <Route path="/settings/github" element={<SettingsGithub />} />
           <Route path="/settings/account" element={<SettingsAccount />} />
+          <Route path="/settings/about" element={<SettingsAbout />} />
         </Route>
       </Route>
     )

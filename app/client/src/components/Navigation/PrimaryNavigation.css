@@ -243,7 +243,7 @@
     }
 
     .primary-nav-settings::after {
-        content: 'Settings';
+        content: attr(aria-label);
         font-size: 10px;
         color: #8a8a8e;
         font-weight: 400;

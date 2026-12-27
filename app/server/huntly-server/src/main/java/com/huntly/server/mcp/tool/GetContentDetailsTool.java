@@ -30,7 +30,7 @@ public class GetContentDetailsTool implements McpTool {
 
     @Override
     public String getDescription() {
-        return "Batch retrieve content details for multiple items by their IDs (up to 50). Returns full content including description and metadata. IMPORTANT: Each result includes 'huntlyUrl' (Huntly's reading page) and 'url' (original source). When referencing content, prefer using huntlyUrl as the primary link.";
+        return "Get full content and metadata for up to 50 IDs. Cite the original source in url. Only requests for one ID also include the Huntly reading link in huntlyUrl.";
     }
 
     @Override
@@ -76,7 +76,7 @@ public class GetContentDetailsTool implements McpTool {
         List<Page> pages = pageRepository.findAllById(ids);
 
         List<McpPageItem> items = pages.stream()
-                .map(mcpUtils::toMcpPageItemFromEntity)
+                .map(page -> mcpUtils.toMcpPageItemFromEntity(page, ids.size() == 1))
                 .collect(Collectors.toList());
 
         return Map.of(

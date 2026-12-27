@@ -1,6 +1,5 @@
 package com.huntly.server.mcp.tool;
 
-import com.huntly.interfaces.external.dto.PageItem;
 import com.huntly.interfaces.external.model.LibrarySaveStatus;
 import com.huntly.interfaces.external.query.PageListQuery;
 import com.huntly.interfaces.external.query.PageListSort;
@@ -12,7 +11,6 @@ import org.springframework.stereotype.Component;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
 
 /**
  * MCP Tool: get_library_content - Get library content (my_list/archive/starred/read_later)
@@ -35,7 +33,7 @@ public class GetLibraryContentTool implements McpTool {
 
     @Override
     public String getDescription() {
-        return "Get user's personal library content by category: my_list (saved items), archive (archived items), starred (favorite items), read_later (bookmarked for later reading). IMPORTANT: Each result includes 'huntlyUrl' (Huntly's reading page) and 'url' (original source). When referencing content, prefer using huntlyUrl as the primary link.";
+        return "Get my_list, archive, starred or read_later (稍后阅读) by date added to that category. For bookmarks (书签), inspect list_collections first to identify the user's folder.";
     }
 
     @Override
@@ -63,16 +61,7 @@ public class GetLibraryContentTool implements McpTool {
                 "type", "string",
                 "description", "End date (YYYY-MM-DD or ISO 8601)"
         ));
-        properties.put("limit", Map.of(
-                "type", "integer",
-                "maximum", 500,
-                "description", "Number of results to return, max 500"
-        ));
-        properties.put("title_only", Map.of(
-                "type", "boolean",
-                "default", false,
-                "description", "Return only title and URL to reduce token usage"
-        ));
+        mcpUtils.addListOptions(properties);
 
         schema.put("properties", properties);
         schema.put("required", List.of("type"));
@@ -85,14 +74,11 @@ public class GetLibraryContentTool implements McpTool {
         String sourceType = mcpUtils.getStringArg(arguments, "source_type");
         String startDate = mcpUtils.getStringArg(arguments, "start_date");
         String endDate = mcpUtils.getStringArg(arguments, "end_date");
-        int limit = mcpUtils.getIntArg(arguments, "limit", 50);
-        boolean titleOnly = mcpUtils.getBoolArg(arguments, "title_only", false);
 
         PageListQuery query = new PageListQuery();
-        query.setCount(Math.min(limit, 500));
 
         // Set library type filter
-        switch (type) {
+        switch (type == null ? "" : type) {
             case "my_list":
                 query.setSaveStatus(LibrarySaveStatus.SAVED);
                 query.setSort(PageListSort.SAVED_AT);
@@ -110,7 +96,7 @@ public class GetLibraryContentTool implements McpTool {
                 query.setSort(PageListSort.READ_LATER_AT);
                 break;
             default:
-                break;
+                return Map.of("error", "type must be my_list, archive, starred or read_later");
         }
 
         // Set source type filter
@@ -124,14 +110,7 @@ public class GetLibraryContentTool implements McpTool {
             query.setEndDate(endDate);
         }
 
-        List<PageItem> items = pageListService.getPageItems(query);
-
-        return Map.of(
-                "count", items.size(),
-                "items", items.stream()
-                        .map(item -> mcpUtils.toMcpPageItem(item, titleOnly))
-                        .collect(Collectors.toList())
-        );
+        return mcpUtils.listPage(pageListService, query, arguments);
     }
 
     private void applySourceTypeFilter(PageListQuery query, String sourceType) {

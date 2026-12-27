@@ -29,7 +29,7 @@ public class ListCollectionsTool implements McpTool {
 
     @Override
     public String getDescription() {
-        return "List Huntly collection groups and collections with page counts. Use this to discover collection IDs before calling list_collection_content, or to find collection names for search_content queries like collection:\"Daily Reads\".";
+        return "List the user's collection groups, nested folders, IDs and page counts. Start here for bookmarks (书签). Infer the intended folder from its name, parent folders and the user's request. Pass its ID to list_collection_content, or use its name in search_content queries like collection:\"Daily Reads\".";
     }
 
     @Override

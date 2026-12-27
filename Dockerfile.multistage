@@ -5,6 +5,7 @@ WORKDIR /app/client
 COPY app/client/package.json app/client/yarn.lock ./
 RUN yarn install --frozen-lockfile
 COPY app/client/ ./
+ARG REACT_APP_VERSION
 RUN yarn build
 
 # 构建阶段 - Maven 环境

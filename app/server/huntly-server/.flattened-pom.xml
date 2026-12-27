@@ -5,11 +5,11 @@
   <parent>
     <groupId>com.huntly</groupId>
     <artifactId>integrated</artifactId>
-    <version>0.5.0</version>
+    <version>0.6.9</version>
   </parent>
   <groupId>com.huntly</groupId>
   <artifactId>huntly-server</artifactId>
-  <version>0.5.0</version>
+  <version>0.6.9</version>
   <name>huntly-server</name>
   <description>huntly api server</description>
   <licenses>

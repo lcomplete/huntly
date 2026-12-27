@@ -34,7 +34,7 @@ public class GetUnreadRssTool implements McpTool {
 
     @Override
     public String getDescription() {
-        return "Get all unread articles from RSS feeds (sorted by fetch time, newest first). IMPORTANT: Each result includes 'huntlyUrl' (Huntly's reading page) and 'url' (original source). When referencing content, prefer using huntlyUrl as the primary link.";
+        return "Get all unread articles from RSS feeds (sorted by fetch time, newest first).";
     }
 
     @Override

@@ -1,4 +1,6 @@
-import { Box } from "@mui/material";
+import { Badge, Box } from "@mui/material";
+import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
+import { useNavigation } from "../../../contexts/NavigationContext";
 import SvgIcon, { SvgIconProps } from "@mui/material/SvgIcon";
 import SettingsApplicationsIcon from '@mui/icons-material/SettingsApplications';
 import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
@@ -19,6 +21,11 @@ function XIcon(props: SvgIconProps) {
   );
 }
 
+function AboutIcon() {
+  const { hasNewVersion } = useNavigation();
+  return <Badge variant="dot" color="error" invisible={!hasNewVersion}><InfoOutlinedIcon /></Badge>;
+}
+
 interface SettingsNavItem {
   labelText: string;
   labelIcon: React.ElementType<SvgIconProps>;
@@ -34,6 +41,7 @@ const settingsItems: SettingsNavItem[] = [
   { labelText: 'X', labelIcon: XIcon, linkTo: '/settings/x' },
   { labelText: 'GitHub', labelIcon: GitHubIcon, linkTo: '/settings/github' },
   { labelText: 'Account', labelIcon: AccountBoxIcon, linkTo: '/settings/account' },
+  { labelText: 'About Huntly', labelIcon: AboutIcon, linkTo: '/settings/about' },
 ];
 
 interface SettingsNavProps {
@@ -56,6 +64,7 @@ export default function SettingsNav({ selectedNodeId, showHeader = false }: Sett
             'X': 'x',
             'GitHub': 'github',
             'Account': 'account',
+            'About Huntly': 'about',
           };
           const i18nKey = keyMap[item.labelText] || item.labelText.toLowerCase();
           return (

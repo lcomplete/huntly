@@ -49,7 +49,7 @@ i18n
         search: zhSearch,
       },
     },
-    fallbackLng: 'en',
+    fallbackLng: { zh: ['zh-CN', 'en'], default: ['en'] },
     defaultNS: 'common',
     ns: ['common', 'navigation', 'settings', 'page', 'auth', 'home', 'search'],
     interpolation: {

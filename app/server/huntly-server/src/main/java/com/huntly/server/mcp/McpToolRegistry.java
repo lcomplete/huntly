@@ -31,6 +31,7 @@ public class McpToolRegistry {
                     def.put("name", tool.getName());
                     def.put("description", tool.getDescription());
                     def.put("inputSchema", tool.getInputSchema());
+                    def.put("annotations", Map.of("readOnlyHint", true, "openWorldHint", false));
                     return def;
                 })
                 .collect(Collectors.toList());

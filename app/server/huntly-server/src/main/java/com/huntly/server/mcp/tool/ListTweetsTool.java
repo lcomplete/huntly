@@ -33,7 +33,7 @@ public class ListTweetsTool implements McpTool {
 
     @Override
     public String getDescription() {
-        return "Retrieve saved Twitter/X tweets with multiple sort options. IMPORTANT: Each result includes 'huntlyUrl' (Huntly's reading page) and 'url' (original tweet). When referencing content, prefer using huntlyUrl as the primary link.";
+        return "Retrieve saved Twitter/X tweets with multiple sort options.";
     }
 
     @Override

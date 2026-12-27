@@ -5,14 +5,19 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 
 import com.huntly.interfaces.external.dto.PageItem;
 import com.huntly.interfaces.external.model.LibrarySaveStatus;
+import com.huntly.interfaces.external.query.PageListQuery;
 import com.huntly.server.connector.ConnectorType;
 import com.huntly.server.mcp.dto.McpPageItem;
+import com.huntly.server.service.PageListService;
+import com.huntly.server.util.PageSizeUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 /**
  * MCP utility methods for common operations
@@ -23,7 +28,7 @@ public class McpUtils {
     /**
      * Build Huntly detail page URL from current request context
      */
-    public String buildHuntlyUrl(Long pageId) {
+    private String buildHuntlyUrl(Long pageId) {
         try {
             String baseUrl = org.springframework.web.servlet.support.ServletUriComponentsBuilder
                     .fromCurrentContextPath().build().toUriString();
@@ -99,6 +104,35 @@ public class McpUtils {
 
     private static final ObjectMapper objectMapper = new ObjectMapper();
 
+    private static final int LIST_SIZE = 20;
+
+    public void addListOptions(Map<String, Object> properties) {
+        properties.put("limit", Map.of("type", "integer", "minimum", 1, "maximum", PageSizeUtils.MAX_PAGE_SIZE,
+                "default", LIST_SIZE, "description", "Items per page. Request only as many as needed."));
+        properties.put("offset", Map.of("type", "integer", "minimum", 0, "default", 0,
+                "description", "Use next_offset with the same filters only if more results are needed."));
+        properties.put("title_only", Map.of("type", "boolean", "default", true,
+                "description", "Compact results with original URL, date added and read status. Fetch details by ID."));
+    }
+
+    public Map<String, Object> listPage(PageListService service, PageListQuery query, Map<String, Object> arguments) {
+        int limit = PageSizeUtils.getPageSize(getIntArg(arguments, "limit", LIST_SIZE), LIST_SIZE);
+        int offset = Math.max(0, getIntArg(arguments, "offset", 0));
+        boolean compact = getBoolArg(arguments, "title_only", true);
+        query.setCount(limit);
+        List<PageItem> rows = service.getPageItems(query, offset);
+        boolean more = rows.size() > limit;
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("count", Math.min(rows.size(), limit));
+        result.put("has_more", more);
+        if (more) {
+            result.put("next_offset", offset + limit);
+        }
+        result.put("items", rows.stream().limit(limit).map(item -> toMcpPageItem(item, compact))
+                .collect(Collectors.toList()));
+        return result;
+    }
+
     /**
      * Convert PageItem to McpPageItem
      */
@@ -110,8 +144,9 @@ public class McpUtils {
         McpPageItem.McpPageItemBuilder builder = McpPageItem.builder()
                 .id(pageItem.getId())
                 .url(pageItem.getUrl())
-                .huntlyUrl(buildHuntlyUrl(pageItem.getId()))
                 .contentType(contentType)
+                .markRead(pageItem.getMarkRead())
+                .recordAt(pageItem.getRecordAt() != null ? pageItem.getRecordAt().toString() : null)
                 .collectionId(pageItem.getCollectionId())
                 .collectedAt(pageItem.getCollectedAt() != null ? pageItem.getCollectedAt().toString() : null);
 
@@ -123,14 +158,14 @@ public class McpUtils {
                 // Fallback to description if parsing fails
                 tweetText = pageItem.getDescription();
             }
-            builder.content(tweetText);
+            builder.content(titleOnly ? StringUtils.abbreviate(tweetText, 160) : tweetText);
             builder.author(pageItem.getAuthor());
             // Parse tweet-specific fields from pageJsonProperties
-            parseTweetProperties(pageItem.getPageJsonProperties(), builder);
+            if (!titleOnly) parseTweetProperties(pageItem.getPageJsonProperties(), builder);
         } else if (isGithub) {
             builder.title(pageItem.getTitle());
             // Parse GitHub-specific fields from pageJsonProperties
-            parseGithubProperties(pageItem.getPageJsonProperties(), builder);
+            if (!titleOnly) parseGithubProperties(pageItem.getPageJsonProperties(), builder);
         } else {
             builder.title(pageItem.getTitle());
         }
@@ -142,8 +177,6 @@ public class McpUtils {
                     .libraryStatus(getLibraryStatus(pageItem.getLibrarySaveStatus()))
                     .starred(pageItem.getStarred())
                     .readLater(pageItem.getReadLater())
-                    .markRead(pageItem.getMarkRead())
-                    .recordAt(pageItem.getRecordAt() != null ? pageItem.getRecordAt().toString() : null)
                     .publishedAt(pageItem.getConnectedAt() != null ? pageItem.getConnectedAt().toString() : null)
                     .voteScore(pageItem.getVoteScore())
                     .connectorId(pageItem.getConnectorId());
@@ -170,7 +203,6 @@ public class McpUtils {
         McpPageItem.McpPageItemBuilder builder = McpPageItem.builder()
                 .id(pageItem.getId())
                 .url(pageItem.getUrl())
-                .huntlyUrl(buildHuntlyUrl(pageItem.getId()))
                 .contentType("tweet")
                 .content(tweetText)
                 .author(pageItem.getAuthor())
@@ -198,7 +230,6 @@ public class McpUtils {
         McpPageItem.McpPageItemBuilder builder = McpPageItem.builder()
                 .id(pageItem.getId())
                 .url(pageItem.getUrl())
-                .huntlyUrl(buildHuntlyUrl(pageItem.getId()))
                 .contentType("github")
                 .title(pageItem.getTitle())
                 .sourceType("github")
@@ -234,7 +265,7 @@ public class McpUtils {
     /**
      * Convert Page entity to McpPageItem (for detailed content retrieval)
      */
-    public McpPageItem toMcpPageItemFromEntity(com.huntly.server.domain.entity.Page page) {
+    public McpPageItem toMcpPageItemFromEntity(com.huntly.server.domain.entity.Page page, boolean includeHuntlyUrl) {
         String contentTypeStr = getContentType(page.getContentType());
         boolean isTweet = isTweet(page.getContentType());
         boolean isGithub = isGithub(page.getConnectorType());
@@ -242,7 +273,7 @@ public class McpUtils {
         McpPageItem.McpPageItemBuilder builder = McpPageItem.builder()
                 .id(page.getId())
                 .url(page.getUrl())
-                .huntlyUrl(buildHuntlyUrl(page.getId()))
+                .huntlyUrl(includeHuntlyUrl ? buildHuntlyUrl(page.getId()) : null)
                 .contentType(contentTypeStr)
                 .sourceType(getSourceType(page.getConnectorType(), page.getContentType()))
                 .libraryStatus(getLibraryStatus(page.getLibrarySaveStatus()))
