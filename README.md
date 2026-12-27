@@ -31,7 +31,7 @@ Self-hosted information hub with a powerful browser extension that captures, pro
 | Feature | Description |
 |---------|-------------|
 | 🤖 **AI Content Processing** | Leverage AI for summarization, translation, browser extension chat, and intelligent content analysis with custom shortcuts |
-| 🔌 **MCP** | Connect an AI assistant to your Huntly home URL over Streamable HTTP and approve read-only access with OAuth. |
+| 🔌 **MCP & Agent Skills** | MCP server + Agent Skills for AI assistants to search your knowledge base, RSS feeds, tweets, and highlights. Install via `npx skills add lcomplete/huntly` |
 | 📚 **Web Archiving** | Automatically save and archive web pages with content extraction using Defuddle and Mozilla Readability |
 | 📡 **RSS Feed Management** | Centralize all your RSS feeds with intelligent categorization, OPML import/export, and full-text search |
 | 🔍 **Powerful Full-Text Search** | Apache Lucene with IK Analyzer for Chinese text tokenization, boolean operators, and fuzzy search |
@@ -117,28 +117,6 @@ See the [Run the Server wiki](https://github.com/lcomplete/huntly/wiki/Run-the-S
 3. After registration, you will be automatically logged in, and the extension will sending only relevant browsing data (such as saved pages and tweets) to the server.
 
 **Enjoy it!**
-
-### Updates and release notes
-
-Under **Settings → About Huntly**, check GitHub for stable releases of Huntly and the browser extension separately. After a server upgrade, the settings icon shows a dot until you visit About Huntly. Older extensions may require you to enter their installed version to compare.
-
-When preparing a release, add its version, date and English and Chinese summaries to the top of the corresponding list in [releaseNotes.json](app/client/src/pages/settings/releaseNotes.json) before tagging. This keeps the history available offline and lets older sites load new notes from the release tag.
-
-### Connect an AI assistant
-
-**Copy a prompt from Settings → Huntly AI → AI Access** or send the `/ai` link with your question. For example, “`http://localhost:8088/ai` Which of my recent saves are worth reading?” This public guide includes the connection steps in the HTML. It requires no login and contains no private data. Keep the host and port you use to sign in to Huntly.
-
-Desktop assistants can use the HTTP API directly or run `python3 scripts/huntly-reader.py <guide-url>` in a trusted checkout (Python 3 and curl). Neither requires MCP setup or an embedded browser login. On first access, assistants with permission to open local URLs can launch the approval page in your default browser. Verify the matching code and approve. If [Antigravity](https://antigravity.google/docs/browser/) only returns a link, Shift-click it to open the system browser.
-
-The approval link expires in 10 minutes. The client can read collections, saved and archived pages, starred items and Read Later for 90 days. The local script keeps a dedicated cookie jar per origin in `~/.local/state/huntly` (respects `XDG_STATE_HOME`). The assistant fetches folder names and counts first. Lists default to 20 compact items. Filter by date added with `start_date` and `end_date`, pass `next_offset` as `offset` only when needed, and fetch individual articles by ID. Prefer HTTPS and use plain HTTP only on a trusted network.
-
-**Native MCP clients** can use the Huntly home URL as a Streamable HTTP server. Use `http://localhost:8088/` on the same computer or HTTPS across devices. In Codex CLI, run `codex mcp add huntly --url http://localhost:8088/`. If sign-in does not start automatically, run `codex mcp login huntly`.
-
-Native MCP OAuth covers the entire knowledge base. Review the callback address and approve read-only access in Huntly. The client stores the connection and can renew it. Under **Settings → Huntly AI → AI Access → Authorized apps**, revoke individual connections or all apps for your account. Legacy manual tokens are managed separately. Keep tokens and passwords out of chat.
-
-For bookmarks, Huntly asks the assistant to inspect the collection tree with `list_collections`, identify the intended folder from context, and fetch it by ID with `list_collection_content`. Read Later is a separate source. Sources are combined only on request. Assistants should cite the original URL. Only single-item details also include the Huntly reading link.
-
-Use HTTPS outside loopback. Behind a trusted reverse proxy, preserve the public host and scheme. If using `SERVER_FORWARD_HEADERS_STRATEGY=framework`, have the proxy overwrite forwarded headers and restrict direct access to the server. Clients may also use `/api/mcp` as a separate endpoint. Existing SSE clients can keep using `/api/mcp/sse`.
 
 ## Contributing
 
