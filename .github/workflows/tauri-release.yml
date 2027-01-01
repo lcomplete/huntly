@@ -111,7 +111,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - platform: macos-14
+          - platform: macos-15
             tauri_target: aarch64-apple-darwin
             updater_platform: darwin-aarch64
             artifact_suffix: macos-aarch64
@@ -182,7 +182,7 @@ jobs:
           jlink --module-path "$JAVA_HOME/jmods" --add-modules java.compiler,java.sql,java.naming,java.management,java.instrument,java.rmi,java.desktop,jdk.internal.vm.compiler.management,java.xml.crypto,java.scripting,java.security.jgss,jdk.httpserver,java.net.http,jdk.naming.dns,jdk.crypto.cryptoki,jdk.unsupported --strip-debug --compress 2 --no-header-files --no-man-pages --output jre11
 
       - name: Prepare macOS signing credentials
-        if: matrix.platform == 'macos-14'
+        if: matrix.platform == 'macos-15'
         run: |
           for name in APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD APPLE_SIGNING_IDENTITY APPLE_API_ISSUER APPLE_API_KEY APPLE_API_PRIVATE_KEY; do
             if [ -z "${!name}" ]; then
@@ -243,7 +243,7 @@ jobs:
 
           bundle = {}
           platform = os.environ["TAURI_BUILD_PLATFORM"]
-          if platform == "macos-14":
+          if platform == "macos-15":
               signing_identity = os.environ.get("APPLE_SIGNING_IDENTITY", "")
               if not signing_identity:
                   raise SystemExit("APPLE_SIGNING_IDENTITY secret is required for macOS desktop releases")
