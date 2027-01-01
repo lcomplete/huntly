@@ -45,9 +45,7 @@
       "entitlements": "entitlements.plist",
       "infoPlist": "Info.plist"
     },
-    "resources": {
-      "server_bin/*": "./"
-    }
+    "resources": ["server_bin/"]
   },
   "plugins": {
     "shell": {
